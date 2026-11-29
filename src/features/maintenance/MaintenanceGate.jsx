@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import AppLoadingScreen from '../../components/layout/AppLoadingScreen'
 import { DEFAULT_MESSAGE, isMaintenanceAdmin, parseMaintenance } from './policy'
+import RunnerGame from './RunnerGame'
+import '@fontsource/press-start-2p'
 import './maintenance.css'
 
 // Estado inicial fechado: não monta telas do jogo nem dispara consultas de carreira.
@@ -70,18 +72,13 @@ export default function MaintenanceGate({ children }) {
   if (status !== 'signed-in' || isMaintenanceAdmin(user) || !maintenance.enabled) return children
 
   return (
-    <main className="maintenance-page">
-      <section className="maintenance-card" aria-labelledby="maintenance-title">
-        <span className="maintenance-badge">SEU CLUBE · SUA HISTÓRIA</span>
-        <span className="maintenance-symbol" aria-hidden="true">⚽</span>
-        <h1 id="maintenance-title">Estamos em manutenção</h1>
-        <p role="status">{maintenance.message}</p>
-        <p className="maintenance-note">Você não precisa sair da sua conta. Esta tela verifica automaticamente quando o jogo estiver disponível novamente.</p>
-        <button className="maintenance-logout" type="button" onClick={handleSignOut} disabled={signingOut}>
-          {signingOut ? 'Saindo...' : 'Sair'}
-        </button>
-        {logoutError && <p role="alert">{logoutError}</p>}
-      </section>
+    <main className="maintenance-page runner-page">
+      <RunnerGame />
+      <p className="runner-hint">Toque na tela ou aperte espaço para pular</p>
+      <button className="runner-exit" type="button" onClick={handleSignOut} disabled={signingOut}>
+        {signingOut ? 'Saindo...' : 'Sair'}
+      </button>
+      {logoutError && <p role="alert" className="runner-hint">{logoutError}</p>}
     </main>
   )
 }
