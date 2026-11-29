@@ -20,7 +20,7 @@ const SECTIONS = [
   { id: 'bigtime', label: 'Big Time', Icon: Flame },
   { id: 'log', label: 'Registro', Icon: History },
 ]
-const CURRENCY = { coins: 'Moedas', diamonds: 'Diamantes', bonus_energy: 'Energia bônus' }
+const CURRENCY = { coins: 'Moedas', diamonds: 'Diamantes', bonus_energy: 'Energia bônus', golden_whistle: 'Apitos de Ouro' }
 const REASON = { match_reward: 'Partidas', event_reward: 'Eventos', inbox_reward: 'Premiações', admin_grant: 'Administração', coach_salary: 'Salário de técnico', shop: 'Loja', store: 'Loja', base_cards_compensation: 'Conversão de cartas', opening_balance: 'Saldo inicial', competition_prize: 'Prêmios de competição', release_gift: 'Presente da atualização', streak_reward: 'Sequência diária', coach_signing: 'Luvas de técnico' }
 const STATE = { live: 'No ar', scheduled: 'Agendado', ended: 'Encerrado', cancelled: 'Cancelado' }
 const fmt = (n) => Number(n || 0).toLocaleString('pt-BR')
@@ -29,7 +29,7 @@ const mb = (bytes) => `${(Number(bytes || 0) / 1048576).toFixed(1).replace('.', 
 // datas do formulário em horário de Brasília (UTC−3)
 const toLocal = (iso) => (iso ? new Date(new Date(iso).getTime() - 3 * 3600000).toISOString().slice(0, 16) : '')
 const fromLocal = (v) => (v ? `${v}:00-03:00` : null)
-const rewardText = (r) => Object.entries(r || {}).filter(([, v]) => v > 0).map(([k, v]) => `${fmt(v)} ${CURRENCY[k].toLowerCase()}`).join(' · ')
+const rewardText = (r) => Object.entries(r || {}).filter(([, v]) => v > 0).map(([k, v]) => `${fmt(v)} ${(CURRENCY[k] || k).toLowerCase()}`).join(' · ')
 
 function actionText(a) {
   const d = a.detail || {}
@@ -146,6 +146,7 @@ function GrantForm({ player, onDone, onCancel }) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const whistle = currency === 'golden_whistle'
   async function submit(e) {
     e.preventDefault()
     setBusy(true)
@@ -163,13 +164,15 @@ function GrantForm({ player, onDone, onCancel }) {
   }
   return (
     <form className="ad-grant" onSubmit={submit}>
-      <label>Item<select value={currency} onChange={(e) => setCurrency(e.target.value)}>{Object.entries(CURRENCY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-      <label>Quantidade<input type="number" value={amount} min={-1000000} max={1000000} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label>Item<select value={currency} onChange={(e) => { setCurrency(e.target.value); if (e.target.value === 'golden_whistle') setAmount(1) }}>{Object.entries(CURRENCY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Quantidade<input type="number" value={amount} min={whistle ? -50 : -1000000} max={whistle ? 50 : 1000000} onChange={(e) => setAmount(e.target.value)} /></label>
       <label className="grow">Motivo (o jogador vê)<input value={reason} maxLength={200} placeholder="Ex.: compensação por erro na venda" onChange={(e) => setReason(e.target.value)} /></label>
       <button type="submit" className="ad-btn" disabled={busy || !reason.trim() || !Number(amount)}><Send size={15} /> {busy ? 'Enviando…' : 'Confirmar'}</button>
       <button type="button" className="ad-btn-ghost" onClick={onCancel}>Cancelar</button>
       {error && <p className="ad-error">{error}</p>}
-      <p className="ad-muted grow">Positivo: vai para a caixa de entrada e o jogador resgata. Negativo: retira na hora. Nos dois casos ele recebe um aviso em modal.</p>
+      <p className="ad-muted grow">{whistle
+        ? `Apito de Ouro (modo Online): até 50 por vez. Positivo: vai para a caixa de entrada e entra nos itens da conta ao resgatar. Negativo: retira na hora do estoque (hoje: ${fmt(player.golden_whistle || 0)}).`
+        : 'Positivo: vai para a caixa de entrada e o jogador resgata. Negativo: retira na hora. Nos dois casos ele recebe um aviso em modal.'}</p>
     </form>
   )
 }
@@ -193,9 +196,9 @@ function Players({ onOpenCareer }) {
       {!rows ? <Skeleton rows={6} /> : (
         <section className="ad-card ad-scroll">
           <table className="ad-table">
-            <thead><tr><th>Apelido</th><th>E-mail</th><th className="num">Nível</th><th className="num">Moedas</th><th className="num">Diamantes</th><th className="num">Energia</th><th>Clube</th><th>Último acesso</th><th /></tr></thead>
+            <thead><tr><th>Apelido</th><th>E-mail</th><th className="num">Nível</th><th className="num">Moedas</th><th className="num">Diamantes</th><th className="num">Energia</th><th className="num">Apitos</th><th>Clube</th><th>Último acesso</th><th /></tr></thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={9} className="ad-muted">Nenhum jogador encontrado.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={10} className="ad-muted">Nenhum jogador encontrado.</td></tr>}
               {rows.map((p) => (
                 <PlayerRow key={p.id} p={p} open={open === p.id} onOpen={() => setOpen(open === p.id ? null : p.id)} onCareer={() => onOpenCareer(p.id)}
                   onDone={(msg) => { setOpen(null); setDone(msg); load(query) }} />
@@ -218,6 +221,7 @@ function PlayerRow({ p, open, onOpen, onCareer, onDone }) {
         <td className="num">{fmt(p.coins)}</td>
         <td className="num">{fmt(p.diamonds)}</td>
         <td className="num">{fmt(p.energy)} + {fmt(p.bonus_energy)}</td>
+        <td className="num">{fmt(p.golden_whistle || 0)}</td>
         <td>{p.club_id || '—'}</td>
         <td className="ad-muted">{fmtDate(p.last_sign_in_at)}</td>
         <td className="num ad-row-actions">
@@ -225,7 +229,7 @@ function PlayerRow({ p, open, onOpen, onCareer, onDone }) {
           <button type="button" className="ad-btn-ghost" onClick={onOpen}>{open ? 'Fechar' : 'Premiar'}</button>
         </td>
       </tr>
-      {open && <tr className="ad-expand"><td colSpan={9}><GrantForm player={p} onDone={onDone} onCancel={onOpen} /></td></tr>}
+      {open && <tr className="ad-expand"><td colSpan={10}><GrantForm player={p} onDone={onDone} onCancel={onOpen} /></td></tr>}
     </>
   )
 }
