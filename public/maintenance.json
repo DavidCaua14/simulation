@@ -1,4 +1,5 @@
 {
   "enabled": true,
-  "message": "O jogo foi encerrado. Obrigado por jogar!"
+  "message": "O jogo foi encerrado. Obrigado por jogar!",
+  "include_admin": true
 }

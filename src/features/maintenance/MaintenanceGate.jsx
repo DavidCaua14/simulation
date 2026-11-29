@@ -69,7 +69,7 @@ export default function MaintenanceGate({ children }) {
   }, [])
 
   if (status === 'loading') return <AppLoadingScreen label="Verificando acesso..." />
-  if (status !== 'signed-in' || isMaintenanceAdmin(user) || !maintenance.enabled) return children
+  if (status !== 'signed-in' || (isMaintenanceAdmin(user) && !maintenance.includeAdmin) || !maintenance.enabled) return children
 
   return (
     <main className="maintenance-page runner-page">
