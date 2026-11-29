@@ -719,3 +719,10 @@ jogos de um clube: 1h52 (mínimo 56 min).
 `supabase/online/56_season9_recovery_boost.sql` (migração `20261127150000`). Com o calendário acelerado da fase 51,
 `on_recovery_rate` dá +20 por hora (+1,5 por nível do médico) enquanto a temporada 9 está em andamento e volta sozinho
 para +10 quando ela termina.
+
+## Fase 53 — Temporada 9 encerrada no domingo 29/11 até as 16:00
+
+`supabase/online/57_season9_finish_16h.sql` (migração `20261129123500`). Pedido do dono: cada rodada restante joga todas
+as partidas ao mesmo tempo (exceção à regra de duas por campeonato, só na temporada 9 a partir do slot 40), uma rodada a
+cada 15 minutos, de 12:33 a 15:00 (final da copa). `on_s9_fresh` (tick) deixa todo jogador fora de partida ao vivo com
+condição 100 enquanto a temporada 9 estiver em andamento.
